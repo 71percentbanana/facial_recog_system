@@ -1,0 +1,94 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Attendance — Facial Recognition</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body class="bg-gradient">
+<nav class="navbar navbar-dark bg-primary">
+  <div class="container-fluid">
+    <a class="navbar-brand" href="/">Facial Recognition Attendance</a>
+    <a class="btn btn-outline-light btn-sm" href="/">Back</a>
+  </div>
+</nav>
+<div class="container py-4">
+  <h3>Live Attendance</h3>
+  <p class="text-muted">Allow webcam and the system will mark attendance automatically when a known face is recognized.</p>
+  <div class="row">
+    <div class="col-md-8 text-center">
+      <div class="video-container" style="width:640px; height:480px;">
+        <video id="video" autoplay muted playsinline class="rounded shadow" width="640" height="480"></video>
+        <canvas id="overlay" width="640" height="480"></canvas>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div class="card">
+        <div class="card-body">
+          <h5 class="card-title">Activity</h5>
+          <div id="log" style="min-height:200px; max-height:420px; overflow:auto;"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<script defer src="https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js"></script>
+<script defer src="/static/js/face.js"></script>
+<script>
+let matcher = null;
+let lastSeen = {};
+// Auto-open the camera immediately. If permission is already granted, Chrome starts the webcam without extra clicks.
+document.addEventListener('DOMContentLoaded', async ()=>{
+  await loadModels();
+  try{
+    const video = document.getElementById('video');
+    await startVideo(video);
+    await video.play();
+    const students = await fetch('/api/students').then(r=>r.json());
+    const labeled = students.filter(s=>s.descriptor).map(s => new faceapi.LabeledFaceDescriptors(s.name, [Float32Array.from(s.descriptor)]));
+    matcher = new faceapi.FaceMatcher(labeled, 0.6);
+    recognizeLoop();
+  }catch(e){
+    console.error(e);
+    const log = document.getElementById('log');
+    if(log){
+      const el = document.createElement('div');
+      el.className = 'status-error';
+      el.textContent = 'Camera could not start: ' + (e.message || e);
+      log.prepend(el);
+    }
+  }
+});
+
+async function recognizeLoop(){
+  const video = document.getElementById('video');
+  const overlay = document.getElementById('overlay');
+  ensureOverlaySize(video, overlay);
+  const displaySize = { width: overlay.width, height: overlay.height };
+  faceapi.matchDimensions(overlay, displaySize);
+  setInterval(async ()=>{
+    const detections = await faceapi.detectAllFaces(video, new faceapi.TinyFaceDetectorOptions()).withFaceLandmarks().withFaceDescriptors();
+    const resized = faceapi.resizeResults(detections, displaySize);
+    const ctx = overlay.getContext('2d'); ctx.clearRect(0,0,overlay.width,overlay.height);
+    resized.forEach(d => {
+      const best = matcher.findBestMatch(d.descriptor);
+      const box = d.detection.box;
+      const drawBox = new faceapi.draw.DrawBox(box, { label: best.toString() });
+      drawBox.draw(overlay);
+      if(best.label !== 'unknown'){
+        const now = Date.now();
+        if(!lastSeen[best.label] || now - lastSeen[best.label] > 60_000){
+          lastSeen[best.label] = now;
+          fetch('/api/attendance', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({name: best.label})});
+          const log = document.getElementById('log');
+          const el = document.createElement('div'); el.textContent = `${new Date().toLocaleTimeString()} — Marked present: ${best.label}`; log.prepend(el);
+        }
+      }
+    });
+  }, 700);
+}
+</script>
+</body>
+</html>

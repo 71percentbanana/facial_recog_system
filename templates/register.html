@@ -1,79 +1,519 @@
 <!doctype html>
-<html>
+<html lang="en">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>Register Face — Facial Attendance</title>
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Face Enrollment Studio — Nexus Biometrics</title>
   <link rel="stylesheet" href="/static/css/style.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 </head>
-<body class="bg-gradient">
-<nav class="navbar navbar-dark bg-primary">
-  <div class="container-fluid">
-    <a class="navbar-brand" href="/">Facial Recognition Attendance</a>
-    <a class="btn btn-outline-light btn-sm" href="/">Back</a>
-  </div>
-</nav>
-<div class="container py-4">
-  <div class="row">
-    <div class="col-md-6">
-      <h3>Register a new user</h3>
-      <p class="text-muted">Allow webcam, position face inside the frame, then enter a name and click Register.</p>
-      <div class="mb-3">
-        <label class="form-label">Name</label>
-        <input id="name" class="form-control" placeholder="Full name">
+<body style="min-height: 100vh; display: flex; flex-direction: column;">
+
+  <!-- Top Navbar -->
+  <nav class="nexus-navbar">
+    <div style="max-width: 1300px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; width: 100%;">
+      <a href="/" class="brand">
+        <div class="brand-icon">
+          <i class="fa-solid fa-expand" style="color: #fff; font-size: 1.1rem;"></i>
+        </div>
+        <span>Nexus <span style="color: var(--cyan);">Biometrics</span></span>
+      </a>
+      <div class="nav-links">
+        <a href="/" class="nav-link-item"><i class="fa-solid fa-house"></i> Hub</a>
+        <a href="/attendance" class="nav-link-item"><i class="fa-solid fa-video"></i> Attendance Kiosk</a>
+        <a href="/register" class="nav-link-item active"><i class="fa-solid fa-user-plus"></i> Register Face</a>
+        <a href="/admin" class="nav-link-item"><i class="fa-solid fa-shield-halved"></i> Admin Console</a>
       </div>
-      <button id="btnRegister" class="btn btn-success">Register Face</button>
-      <div id="status" class="mt-3 small text-muted"></div>
     </div>
-    <div class="col-md-6 text-center">
-      <div class="video-container">
-        <video id="video" autoplay muted playsinline class="rounded shadow" width="360" height="270"></video>
-        <canvas id="overlay" width="360" height="270"></canvas>
+  </nav>
+
+  <!-- Main Container -->
+  <main style="max-width: 1200px; margin: 0 auto; padding: 2rem 1.5rem; width: 100%; flex: 1;">
+    
+    <!-- Title & Guidance -->
+    <div style="margin-bottom: 2rem;">
+      <h2 style="font-size: 2rem; margin-bottom: 0.5rem;">Biometric Face Enrollment</h2>
+      <p style="color: var(--text-muted); font-size: 0.95rem;">
+        Register a new member into the biometric database. Choose live multi-frame webcam capture or upload an ID photo.
+      </p>
+    </div>
+
+    <!-- Enrollment Grid -->
+    <div style="display: grid; grid-template-columns: 1.1fr 1fr; gap: 2rem; align-items: start;">
+      
+      <!-- Left: Biometric Capture Panel -->
+      <div class="glass-card card-body-custom">
+        
+        <!-- Mode Tabs -->
+        <div style="display: flex; gap: 0.5rem; background: rgba(255, 255, 255, 0.05); padding: 0.35rem; border-radius: var(--radius-sm); margin-bottom: 1.5rem;">
+          <button id="tabWebcam" class="btn-primary-custom" style="flex: 1; justify-content: center; font-size: 0.88rem; padding: 0.5rem;">
+            <i class="fa-solid fa-camera"></i> Live Webcam
+          </button>
+          <button id="tabUpload" class="btn-secondary-custom" style="flex: 1; justify-content: center; font-size: 0.88rem; padding: 0.5rem; border: none; background: transparent;">
+            <i class="fa-solid fa-cloud-arrow-up"></i> Upload Photo
+          </button>
+        </div>
+
+        <!-- Webcam Capture View -->
+        <div id="webcamSection">
+          <div style="position: relative; width: 100%; aspect-ratio: 4/3; background: #020408; border-radius: var(--radius-md); overflow: hidden; border: 1px solid var(--border-subtle); margin-bottom: 1rem;">
+            <video id="video" autoplay muted playsinline style="width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1);"></video>
+            <canvas id="overlay" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; transform: scaleX(-1);"></canvas>
+            
+            <!-- Target Framing Guides -->
+            <div style="position: absolute; top: 15%; left: 20%; right: 20%; bottom: 15%; border: 2px dashed rgba(6, 182, 212, 0.45); border-radius: 50%; pointer-events: none;"></div>
+            
+            <div id="camOverlayStatus" style="position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%); background: rgba(6, 9, 19, 0.85); padding: 0.3rem 0.9rem; border-radius: var(--radius-full); font-size: 0.78rem; color: var(--cyan); border: 1px solid var(--border-subtle); white-space: nowrap;">
+              Position face inside oval guide
+            </div>
+          </div>
+
+          <!-- Quality Meter -->
+          <div>
+            <div style="display: flex; justify-content: space-between; font-size: 0.78rem; color: var(--text-dim); margin-bottom: 4px;">
+              <span>Biometric Quality & Centering</span>
+              <span id="qualityText">Waiting for face...</span>
+            </div>
+            <div class="quality-meter">
+              <div id="qualityFill" class="quality-meter-fill"></div>
+            </div>
+          </div>
+
+          <div style="margin-top: 1.25rem; display: flex; gap: 0.75rem;">
+            <button id="btnCaptureMulti" class="btn-primary-custom" style="flex: 1; justify-content: center;">
+              <i class="fa-solid fa-crosshairs"></i> Capture & Calibrate (3-Shot)
+            </button>
+            <button id="btnRetakeCam" class="btn-secondary-custom" style="display: none;">
+              <i class="fa-solid fa-rotate-left"></i> Retake
+            </button>
+          </div>
+        </div>
+
+        <!-- Upload Photo View -->
+        <div id="uploadSection" style="display: none;">
+          <div id="dropZone" style="border: 2px dashed rgba(99, 102, 241, 0.4); border-radius: var(--radius-md); padding: 3rem 1.5rem; text-align: center; cursor: pointer; transition: all 0.2s ease; background: rgba(99, 102, 241, 0.03);">
+            <i class="fa-solid fa-cloud-arrow-up" style="font-size: 2.5rem; color: var(--primary); margin-bottom: 1rem;"></i>
+            <h4 style="margin-bottom: 0.5rem; font-size: 1.1rem;">Click to upload or drag & drop</h4>
+            <p style="color: var(--text-muted); font-size: 0.85rem; margin-bottom: 1rem;">PNG or JPEG format with a clear, front-facing portrait</p>
+            <input type="file" id="fileInput" accept="image/*" style="display: none;">
+            <button type="button" class="btn-secondary-custom" style="font-size: 0.85rem;" onclick="document.getElementById('fileInput').click()">
+              Choose Image File
+            </button>
+          </div>
+
+          <!-- Uploaded Preview -->
+          <div id="uploadPreviewWrapper" style="display: none; margin-top: 1rem; text-align: center;">
+            <div style="max-width: 280px; margin: 0 auto; aspect-ratio: 1/1; border-radius: var(--radius-md); overflow: hidden; border: 2px solid var(--emerald); box-shadow: 0 4px 20px rgba(0,0,0,0.5);">
+              <img id="uploadImgPreview" style="width: 100%; height: 100%; object-fit: cover;">
+            </div>
+            <p id="uploadStatusText" style="margin-top: 0.75rem; font-size: 0.85rem; color: #34d399;">
+              <i class="fa-solid fa-circle-check"></i> Face embedding computed
+            </p>
+            <button type="button" id="btnRemoveUpload" class="btn-secondary-custom" style="margin-top: 0.5rem; font-size: 0.8rem; padding: 0.4rem 0.8rem;">
+              Choose another photo
+            </button>
+          </div>
+        </div>
+
       </div>
-      <div id="cameraStatus" class="mt-2 small text-muted"></div>
+
+      <!-- Right: Member Profile Information Form -->
+      <div class="glass-card card-body-custom">
+        <h4 style="margin-bottom: 1.25rem; font-size: 1.2rem; display: flex; align-items: center; gap: 0.5rem;">
+          <i class="fa-solid fa-address-card" style="color: var(--primary);"></i> Member Details
+        </h4>
+
+        <form id="enrollmentForm">
+          
+          <!-- Full Name -->
+          <div style="margin-bottom: 1rem;">
+            <label class="form-label-custom">Full Name *</label>
+            <input type="text" id="inputName" class="form-control-custom" placeholder="e.g. Maya Lin" required>
+          </div>
+
+          <!-- Roll / Employee ID -->
+          <div style="margin-bottom: 1rem;">
+            <label class="form-label-custom">Member / Roll ID</label>
+            <input type="text" id="inputUserCode" class="form-control-custom" placeholder="e.g. EMP-1042 (Leave empty to auto-generate)">
+          </div>
+
+          <!-- Department & Role Grid -->
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1rem;">
+            <div>
+              <label class="form-label-custom">Department</label>
+              <select id="inputDepartment" class="form-control-custom">
+                <option value="Engineering">Engineering</option>
+                <option value="Product & Design">Product & Design</option>
+                <option value="Operations">Operations</option>
+                <option value="Human Resources">Human Resources</option>
+                <option value="Marketing">Marketing</option>
+                <option value="Student">Student</option>
+                <option value="General">General</option>
+              </select>
+            </div>
+            <div>
+              <label class="form-label-custom">Role</label>
+              <select id="inputRole" class="form-control-custom">
+                <option value="Member">Member</option>
+                <option value="Student">Student</option>
+                <option value="Employee">Employee</option>
+                <option value="Faculty">Faculty</option>
+                <option value="Staff">Staff</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Email -->
+          <div style="margin-bottom: 1.5rem;">
+            <label class="form-label-custom">Email Address</label>
+            <input type="email" id="inputEmail" class="form-control-custom" placeholder="maya.lin@example.com">
+          </div>
+
+          <!-- Biometric Status Banner -->
+          <div id="biometricStatusNotice" style="padding: 0.75rem 1rem; border-radius: var(--radius-sm); background: rgba(245, 158, 11, 0.1); border: 1px solid rgba(245, 158, 11, 0.3); color: #fbbf24; font-size: 0.85rem; margin-bottom: 1.5rem; display: flex; align-items: center; gap: 0.6rem;">
+            <i class="fa-solid fa-triangle-exclamation"></i>
+            <span id="biometricNoticeText">Face descriptor not captured yet. Use the camera or upload a photo.</span>
+          </div>
+
+          <!-- Submit Button -->
+          <button type="submit" id="btnSubmitEnroll" class="btn-primary-custom" style="width: 100%; justify-content: center; padding: 0.8rem;" disabled>
+            <i class="fa-solid fa-shield-check"></i> Complete Face Registration
+          </button>
+
+        </form>
+      </div>
+
     </div>
-  </div>
-</div>
-<script defer src="https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js"></script>
-<script defer src="/static/js/face.js"></script>
-<script>
-document.addEventListener('DOMContentLoaded', async ()=>{
-  await loadModels();
 
-  // Keep a small fallback control area, but auto-open the camera immediately.
-  const controls = document.createElement('div');
-  controls.style.marginTop = '12px';
-  controls.innerHTML = `<button id="openCam" class="btn btn-primary me-2">Open Camera</button><button id="stopCam" class="btn btn-secondary">Stop Camera</button>`;
-  const container = document.querySelector('.video-container');
-  container.parentNode.insertBefore(controls, container.nextSibling);
+  </main>
 
-  document.getElementById('openCam').addEventListener('click', async ()=>{
-    await openCamera('#video', '#cameraStatus');
-  });
-  document.getElementById('stopCam').addEventListener('click', ()=>{
-    closeCamera('#video', '#cameraStatus');
-  });
+  <!-- Local high-performance scripts -->
+  <script defer src="/static/js/face-api.min.js"></script>
+  <script defer src="/static/js/face.js"></script>
+  <script>
+    let capturedDescriptor = null;
+    let capturedAvatar = null;
+    let isWebcamRunning = false;
+    let isCheckingQuality = false;
 
-  // Auto-open camera on page load so Chrome starts the webcam immediately if permission is already available.
-  await openCamera('#video', '#cameraStatus');
-});
+    document.addEventListener('DOMContentLoaded', async () => {
+      const video = document.getElementById('video');
+      const camStatus = document.getElementById('camOverlayStatus');
 
-document.getElementById('btnRegister').addEventListener('click', async ()=>{
-  const name = document.getElementById('name').value.trim();
-  const status = document.getElementById('cameraStatus');
-  if(!name){ status.textContent = 'Enter a name first'; return; }
-  status.textContent = 'Detecting face...';
-  const video = document.getElementById('video');
-  const desc = await getDescriptorFromVideo(video);
-  if(!desc){ status.textContent = 'No face detected. Try again.'; return; }
-  status.textContent = 'Uploading...';
-  const res = await fetch('/api/register', {
-    method:'POST', headers:{'Content-Type':'application/json'},
-    body: JSON.stringify({name: name, descriptor: desc})
-  });
-  if(res.ok) status.textContent = 'Registered successfully'; else status.textContent = 'Error saving registration';
-});
-</script>
+      // 1. Load models
+      camStatus.textContent = 'Loading neural models...';
+      try {
+        await loadModels();
+        camStatus.textContent = 'Starting camera...';
+      } catch (e) {
+        camStatus.textContent = 'Failed to load face models.';
+        return;
+      }
+
+      // 2. Start Video
+      try {
+        await startVideo(video);
+        isWebcamRunning = true;
+        camStatus.textContent = 'Center your face';
+        startQualityCheckLoop();
+      } catch (camErr) {
+        camStatus.textContent = 'Webcam not available';
+        console.warn('Webcam start failed:', camErr);
+      }
+    });
+
+    // Real-time framing & quality gauge (non-blocking, inputSize 224)
+    function startQualityCheckLoop() {
+      const video = document.getElementById('video');
+      const qualityFill = document.getElementById('qualityFill');
+      const qualityText = document.getElementById('qualityText');
+      const options = new faceapi.TinyFaceDetectorOptions({ inputSize: 224, scoreThreshold: 0.4 });
+
+      async function checkStep() {
+        if (!isWebcamRunning) return;
+
+        if (!isCheckingQuality && !video.paused && !video.ended && video.videoWidth > 0) {
+          isCheckingQuality = true;
+          try {
+            const detection = await faceapi.detectSingleFace(video, options);
+            if (detection) {
+              const box = detection.box;
+              const score = detection.score;
+              const sizeRatio = Math.min(1, box.width / 160);
+              const quality = Math.round(score * sizeRatio * 100);
+
+              qualityFill.style.width = `${quality}%`;
+              if (quality > 65) {
+                qualityText.textContent = 'Optimal alignment (' + quality + '%)';
+                qualityText.style.color = '#34d399';
+              } else {
+                qualityText.textContent = 'Move closer or improve lighting';
+                qualityText.style.color = '#fbbf24';
+              }
+            } else {
+              qualityFill.style.width = '0%';
+              qualityText.textContent = 'No face detected';
+              qualityText.style.color = 'var(--text-dim)';
+            }
+          } catch (err) {
+            console.warn('Quality check error:', err);
+          } finally {
+            isCheckingQuality = false;
+          }
+        }
+
+        setTimeout(checkStep, 250);
+      }
+
+      checkStep();
+    }
+
+
+    // Multi-shot Capture (3 samples averaged)
+    document.getElementById('btnCaptureMulti').addEventListener('click', async () => {
+      const video = document.getElementById('video');
+      const camStatus = document.getElementById('camOverlayStatus');
+      const btn = document.getElementById('btnCaptureMulti');
+
+      btn.disabled = true;
+      btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Calibrating 1/3...';
+
+      try {
+        const desc = await captureAveragedDescriptor(video, 3, (current, total) => {
+          btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Calibrating ${current}/${total}...`;
+        });
+
+        if (!desc) {
+          alert('Could not detect a clear face. Please look straight into the camera and try again.');
+          btn.disabled = false;
+          btn.innerHTML = '<i class="fa-solid fa-crosshairs"></i> Capture & Calibrate (3-Shot)';
+          return;
+        }
+
+        capturedDescriptor = desc;
+        capturedAvatar = captureVideoSnapshot(video, 256);
+        playSound('success');
+
+        // Update UI
+        btn.innerHTML = '<i class="fa-solid fa-circle-check"></i> 3-Shot Calibrated!';
+        btn.classList.replace('btn-primary-custom', 'btn-secondary-custom');
+        document.getElementById('btnRetakeCam').style.display = 'inline-flex';
+
+        updateBiometricNotice(true, 'Biometric face descriptor calibrated via 3-shot averaging');
+      } catch (err) {
+        console.error('Calibration error:', err);
+        alert('Calibration error: ' + err);
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fa-solid fa-crosshairs"></i> Capture & Calibrate (3-Shot)';
+      }
+    });
+
+    document.getElementById('btnRetakeCam').addEventListener('click', () => {
+      capturedDescriptor = null;
+      capturedAvatar = null;
+      const btn = document.getElementById('btnCaptureMulti');
+      btn.disabled = false;
+      btn.className = 'btn-primary-custom';
+      btn.innerHTML = '<i class="fa-solid fa-crosshairs"></i> Capture & Calibrate (3-Shot)';
+      document.getElementById('btnRetakeCam').style.display = 'none';
+      updateBiometricNotice(false, 'Face descriptor reset. Please capture again.');
+    });
+
+    // Tab Switching
+    const tabWebcam = document.getElementById('tabWebcam');
+    const tabUpload = document.getElementById('tabUpload');
+    const webcamSection = document.getElementById('webcamSection');
+    const uploadSection = document.getElementById('uploadSection');
+
+    tabWebcam.addEventListener('click', () => {
+      tabWebcam.className = 'btn-primary-custom';
+      tabUpload.className = 'btn-secondary-custom';
+      tabUpload.style.border = 'none';
+      tabUpload.style.background = 'transparent';
+      webcamSection.style.display = 'block';
+      uploadSection.style.display = 'none';
+    });
+
+    tabUpload.addEventListener('click', () => {
+      tabUpload.className = 'btn-primary-custom';
+      tabWebcam.className = 'btn-secondary-custom';
+      tabWebcam.style.border = 'none';
+      tabWebcam.style.background = 'transparent';
+      uploadSection.style.display = 'block';
+      webcamSection.style.display = 'none';
+    });
+
+    // Drag & Drop / File Upload
+    const fileInput = document.getElementById('fileInput');
+    const dropZone = document.getElementById('dropZone');
+
+    fileInput.addEventListener('change', (e) => {
+      if (e.target.files && e.target.files[0]) {
+        processUploadedFile(e.target.files[0]);
+      }
+    });
+
+    dropZone.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      dropZone.style.borderColor = 'var(--cyan)';
+    });
+
+    dropZone.addEventListener('dragleave', () => {
+      dropZone.style.borderColor = 'rgba(99, 102, 241, 0.4)';
+    });
+
+    dropZone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dropZone.style.borderColor = 'rgba(99, 102, 241, 0.4)';
+      if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+        processUploadedFile(e.dataTransfer.files[0]);
+      }
+    });
+
+    async function processUploadedFile(file) {
+      const reader = new FileReader();
+      reader.onload = async (e) => {
+        const base64Data = e.target.result;
+        capturedAvatar = base64Data;
+
+        // Show preview image
+        document.getElementById('uploadImgPreview').src = base64Data;
+        document.getElementById('uploadPreviewWrapper').style.display = 'block';
+        dropZone.style.display = 'none';
+
+        const statusEl = document.getElementById('uploadStatusText');
+        statusEl.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Analyzing face embedding...';
+        statusEl.style.color = '#fbbf24';
+
+        // 1. Try extracting with face-api.js client-side
+        try {
+          const imgEl = new Image();
+          imgEl.src = base64Data;
+          await imgEl.decode();
+          const detection = await faceapi.detectSingleFace(imgEl).withFaceLandmarks().withFaceDescriptor();
+
+          if (detection && detection.descriptor) {
+            capturedDescriptor = Array.from(detection.descriptor);
+            statusEl.innerHTML = '<i class="fa-solid fa-circle-check"></i> Face embedding verified (Browser Engine)';
+            statusEl.style.color = '#34d399';
+            playSound('success');
+            updateBiometricNotice(true, 'Biometric descriptor successfully extracted from photo');
+            return;
+          }
+        } catch (clientErr) {
+          console.warn('Client extraction failed, trying server endpoint:', clientErr);
+        }
+
+        // 2. Server fallback via /api/detect_server (uses Python's face_recognition)
+        try {
+          const res = await fetch('/api/detect_server', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ image: base64Data })
+          });
+          const serverData = await res.json();
+          if (serverData.found && serverData.descriptor) {
+            capturedDescriptor = serverData.descriptor;
+            statusEl.innerHTML = '<i class="fa-solid fa-circle-check"></i> Face embedding verified (Server Engine)';
+            statusEl.style.color = '#34d399';
+            playSound('success');
+            updateBiometricNotice(true, 'Biometric descriptor extracted via Python engine');
+          } else {
+            statusEl.innerHTML = '<i class="fa-solid fa-circle-xmark"></i> ' + (serverData.message || 'No clear face found in photo');
+            statusEl.style.color = '#f43f5e';
+            capturedDescriptor = null;
+            updateBiometricNotice(false, 'Photo rejected: please choose an image with a visible face');
+          }
+        } catch (serverErr) {
+          statusEl.innerHTML = '<i class="fa-solid fa-circle-xmark"></i> Face detection failed';
+          statusEl.style.color = '#f43f5e';
+          capturedDescriptor = null;
+          updateBiometricNotice(false, 'Detection failed. Please check image quality');
+        }
+      };
+      reader.readAsDataURL(file);
+    }
+
+    document.getElementById('btnRemoveUpload').addEventListener('click', () => {
+      capturedDescriptor = null;
+      capturedAvatar = null;
+      document.getElementById('fileInput').value = '';
+      document.getElementById('uploadPreviewWrapper').style.display = 'none';
+      dropZone.style.display = 'block';
+      updateBiometricNotice(false, 'Photo removed. Upload an image or use webcam.');
+    });
+
+    function updateBiometricNotice(ready, text) {
+      const banner = document.getElementById('biometricStatusNotice');
+      const noticeText = document.getElementById('biometricNoticeText');
+      const submitBtn = document.getElementById('btnSubmitEnroll');
+
+      if (ready) {
+        banner.style.background = 'rgba(16, 185, 129, 0.1)';
+        banner.style.borderColor = 'rgba(16, 185, 129, 0.3)';
+        banner.style.color = '#34d399';
+        banner.querySelector('i').className = 'fa-solid fa-circle-check';
+        noticeText.textContent = text;
+        submitBtn.disabled = false;
+      } else {
+        banner.style.background = 'rgba(245, 158, 11, 0.1)';
+        banner.style.borderColor = 'rgba(245, 158, 11, 0.3)';
+        banner.style.color = '#fbbf24';
+        banner.querySelector('i').className = 'fa-solid fa-triangle-exclamation';
+        noticeText.textContent = text;
+        submitBtn.disabled = true;
+      }
+    }
+
+    // Submit Registration
+    document.getElementById('enrollmentForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!capturedDescriptor) {
+        alert('Please capture or upload a face descriptor first.');
+        return;
+      }
+
+      const name = document.getElementById('inputName').value.trim();
+      const userCode = document.getElementById('inputUserCode').value.trim();
+      const department = document.getElementById('inputDepartment').value;
+      const role = document.getElementById('inputRole').value;
+      const email = document.getElementById('inputEmail').value.trim();
+
+      const btn = document.getElementById('btnSubmitEnroll');
+      btn.disabled = true;
+      btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Saving Registration...';
+
+      try {
+        const res = await fetch('/api/register', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            name: name,
+            user_code: userCode,
+            department: department,
+            role: role,
+            email: email,
+            avatar: capturedAvatar,
+            descriptor: capturedDescriptor
+          })
+        });
+
+        const data = await res.json();
+        if (data.status === 'ok') {
+          playSound('success');
+          alert(`Success! ${name} has been enrolled into the system.`);
+          window.location.href = '/attendance'; // Redirect to live kiosk
+        } else {
+          alert(data.error || 'Failed to enroll member');
+          btn.disabled = false;
+          btn.innerHTML = '<i class="fa-solid fa-shield-check"></i> Complete Face Registration';
+        }
+      } catch (err) {
+        alert('Server communication error: ' + err);
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fa-solid fa-shield-check"></i> Complete Face Registration';
+      }
+    });
+  </script>
 </body>
 </html>

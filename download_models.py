@@ -27,25 +27,22 @@ for m in MODELS:
     manifests = manifest if isinstance(manifest, list) else [manifest]
     # download the referenced weight files
     for man in manifests:
-        weights = man.get('weights', []) if isinstance(man, dict) else []
-        for w in weights:
-            paths = w.get('paths', [])
-            for p in paths:
-                fname = p
-                # Some manifests include relative paths; take basename
-                fname = os.path.basename(fname)
-                file_url = f"{BASE_RAW}/{fname}"
-                out_path = os.path.join(out_dir, fname)
-                if os.path.exists(out_path):
-                    print('Already have', fname)
-                    continue
-                print('Downloading', file_url)
-                rr = requests.get(file_url, stream=True)
-                if rr.status_code == 200:
-                    with open(out_path, 'wb') as out_f:
-                        for chunk in rr.iter_content(chunk_size=8192):
-                            out_f.write(chunk)
-                else:
-                    print('Failed to download', file_url, rr.status_code)
+        paths = man.get('paths', []) if isinstance(man, dict) else []
+        for p in paths:
+            fname = os.path.basename(p)
+            file_url = f"{BASE_RAW}/{fname}"
+            out_path = os.path.join(out_dir, fname)
+            if os.path.exists(out_path):
+                print('Already have', fname)
+                continue
+            print('Downloading', file_url)
+            rr = requests.get(file_url, stream=True)
+            if rr.status_code == 200:
+                with open(out_path, 'wb') as out_f:
+                    for chunk in rr.iter_content(chunk_size=8192):
+                        out_f.write(chunk)
+            else:
+                print('Failed to download', file_url, rr.status_code)
 
 print('Done. Models saved in', out_dir)
+

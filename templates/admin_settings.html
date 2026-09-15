@@ -1,0 +1,207 @@
+{% extends "admin_layout.html" %}
+
+{% block title %}System Settings{% endblock %}
+{% block nav_settings %}active{% endblock %}
+
+{% block content %}
+<div>
+  <!-- Header -->
+  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; flex-wrap: wrap; gap: 1rem;">
+    <div>
+      <h2 style="font-size: 1.8rem; margin: 0;">System Configuration</h2>
+      <p style="color: var(--text-muted); font-size: 0.88rem; margin-top: 0.25rem;">
+        Configure biometric sensitivity, work schedule cutoffs, and kiosk parameters.
+      </p>
+    </div>
+  </div>
+
+  <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 1.5rem; align-items: start;">
+    
+    <!-- Settings Form -->
+    <div class="glass-card card-body-custom">
+      <form id="settingsForm">
+        
+        <!-- Organization Profile -->
+        <h4 style="font-size: 1.1rem; margin-bottom: 1rem; color: #fff; display: flex; align-items: center; gap: 0.5rem;">
+          <i class="fa-solid fa-building" style="color: var(--primary);"></i> Organization Profile
+        </h4>
+        
+        <div style="margin-bottom: 1.5rem;">
+          <label class="form-label-custom">Organization / Institution Name</label>
+          <input type="text" id="settingOrgName" class="form-control-custom" placeholder="e.g. Nexus Biometrics & Attendance">
+        </div>
+
+        <hr style="border: none; border-top: 1px solid var(--border-subtle); margin: 1.5rem 0;">
+
+        <!-- Biometric Tolerance -->
+        <h4 style="font-size: 1.1rem; margin-bottom: 1rem; color: #fff; display: flex; align-items: center; gap: 0.5rem;">
+          <i class="fa-solid fa-crosshairs" style="color: var(--cyan);"></i> Biometric Recognition Tolerance
+        </h4>
+
+        <div style="margin-bottom: 1.5rem;">
+          <div style="display: flex; justify-content: space-between; margin-bottom: 0.5rem;">
+            <label class="form-label-custom" style="margin: 0;">Distance Threshold: <span id="thresholdVal" style="color: var(--cyan); font-weight: 700;">0.55</span></label>
+            <span style="font-size: 0.78rem; color: var(--text-dim);" id="thresholdDescription">Balanced</span>
+          </div>
+          <input type="range" id="settingThreshold" min="0.40" max="0.65" step="0.01" value="0.55" style="width: 100%; accent-color: var(--cyan); cursor: pointer;">
+          <div style="display: flex; justify-content: space-between; font-size: 0.75rem; color: var(--text-dim); margin-top: 4px;">
+            <span>0.40 (Very Strict / High Security)</span>
+            <span>0.65 (Lenient / Low False Rejection)</span>
+          </div>
+        </div>
+
+        <!-- Cooldown Period -->
+        <div style="margin-bottom: 1.5rem;">
+          <label class="form-label-custom">Duplicate Check-In Cooldown (Seconds)</label>
+          <input type="number" id="settingCooldown" class="form-control-custom" min="10" max="86400" value="120" placeholder="120">
+          <p style="font-size: 0.78rem; color: var(--text-dim); margin-top: 4px;">
+            Prevents multiple attendance records for the same member within this window (e.g. 120s = 2 minutes, 300s = 5 minutes).
+          </p>
+        </div>
+
+        <hr style="border: none; border-top: 1px solid var(--border-subtle); margin: 1.5rem 0;">
+
+        <!-- Schedule & Punctuality -->
+        <h4 style="font-size: 1.1rem; margin-bottom: 1rem; color: #fff; display: flex; align-items: center; gap: 0.5rem;">
+          <i class="fa-solid fa-business-time" style="color: var(--amber);"></i> Schedule & Punctuality Rules
+        </h4>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1.5rem;">
+          <div>
+            <label class="form-label-custom">Shift Start Time</label>
+            <input type="time" id="settingStartTime" class="form-control-custom" value="09:00">
+          </div>
+          <div>
+            <label class="form-label-custom">Late Arrival Cutoff</label>
+            <input type="time" id="settingLateTime" class="form-control-custom" value="09:30">
+          </div>
+        </div>
+
+        <div style="display: flex; justify-content: flex-end;">
+          <button type="submit" id="btnSaveSettings" class="btn-primary-custom" style="padding: 0.75rem 1.75rem;">
+            <i class="fa-solid fa-floppy-disk"></i> Save Configuration
+          </button>
+        </div>
+
+      </form>
+    </div>
+
+    <!-- System Diagnostics Sidebar -->
+    <div style="display: flex; flex-direction: column; gap: 1.5rem;">
+      <div class="glass-card card-body-custom">
+        <h4 style="font-size: 1.05rem; margin-bottom: 1rem; color: #fff; display: flex; align-items: center; gap: 0.5rem;">
+          <i class="fa-solid fa-server" style="color: var(--emerald);"></i> System Environment
+        </h4>
+
+        <div style="display: flex; flex-direction: column; gap: 0.75rem; font-size: 0.85rem;">
+          <div style="display: flex; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,0.04); padding-bottom: 0.5rem;">
+            <span style="color: var(--text-dim);">Neural Core:</span>
+            <span style="color: #fff; font-weight: 600;">face-api.js (TinyFace + ResNet)</span>
+          </div>
+          <div style="display: flex; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,0.04); padding-bottom: 0.5rem;">
+            <span style="color: var(--text-dim);">Local Weights:</span>
+            <span style="color: #34d399; font-weight: 600;"><i class="fa-solid fa-check"></i> Cached (static/models)</span>
+          </div>
+          <div style="display: flex; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,0.04); padding-bottom: 0.5rem;">
+            <span style="color: var(--text-dim);">Server Backup:</span>
+            <span style="color: #34d399; font-weight: 600;"><i class="fa-solid fa-check"></i> Python face_recognition</span>
+          </div>
+          <div style="display: flex; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,0.04); padding-bottom: 0.5rem;">
+            <span style="color: var(--text-dim);">Database:</span>
+            <span style="color: #fff; font-weight: 600;">SQLite3 (data.db)</span>
+          </div>
+          <div style="display: flex; justify-content: space-between;">
+            <span style="color: var(--text-dim);">Vector Dims:</span>
+            <span style="color: var(--cyan); font-weight: 600;">128-d Metric Embeddings</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Quick Tips Card -->
+      <div class="glass-card card-body-custom" style="background: rgba(99, 102, 241, 0.05); border-color: rgba(99, 102, 241, 0.2);">
+        <h4 style="font-size: 0.95rem; margin-bottom: 0.5rem; color: #a5b4fc;">
+          <i class="fa-solid fa-circle-info"></i> Biometric Best Practices
+        </h4>
+        <p style="font-size: 0.8rem; color: var(--text-muted); line-height: 1.5;">
+          For optimal accuracy, position the kiosk camera at eye level in an area with diffuse front-facing illumination. Avoid placing bright backlights or windows directly behind users.
+        </p>
+      </div>
+    </div>
+
+  </div>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  document.addEventListener('DOMContentLoaded', async () => {
+    // Load current settings
+    try {
+      const res = await fetch('/api/settings');
+      const data = await res.json();
+      if (data.status === 'ok' && data.settings) {
+        const s = data.settings;
+        if (s.org_name) document.getElementById('settingOrgName').value = s.org_name;
+        if (s.threshold) {
+          document.getElementById('settingThreshold').value = s.threshold;
+          updateThresholdLabel(s.threshold);
+        }
+        if (s.cooldown_seconds) document.getElementById('settingCooldown').value = s.cooldown_seconds;
+        if (s.work_start_time) document.getElementById('settingStartTime').value = s.work_start_time;
+        if (s.late_threshold_time) document.getElementById('settingLateTime').value = s.late_threshold_time;
+      }
+    } catch (err) {
+      console.warn('Could not fetch settings', err);
+    }
+
+    const slider = document.getElementById('settingThreshold');
+    slider.addEventListener('input', (e) => updateThresholdLabel(e.target.value));
+
+    function updateThresholdLabel(val) {
+      document.getElementById('thresholdVal').textContent = parseFloat(val).toFixed(2);
+      const desc = document.getElementById('thresholdDescription');
+      const num = parseFloat(val);
+      if (num < 0.48) desc.textContent = 'High Security (Strictest)';
+      else if (num <= 0.57) desc.textContent = 'Balanced (Recommended)';
+      else desc.textContent = 'Lenient (Allows slight angle variations)';
+    }
+
+    // Save Settings
+    document.getElementById('settingsForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const payload = {
+        org_name: document.getElementById('settingOrgName').value.trim(),
+        threshold: document.getElementById('settingThreshold').value,
+        cooldown_seconds: document.getElementById('settingCooldown').value,
+        work_start_time: document.getElementById('settingStartTime').value,
+        late_threshold_time: document.getElementById('settingLateTime').value
+      };
+
+      const btn = document.getElementById('btnSaveSettings');
+      btn.disabled = true;
+      btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Saving...';
+
+      try {
+        const res = await fetch('/api/settings', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (data.status === 'ok') {
+          playSound('success');
+          alert('Configuration updated successfully!');
+        } else {
+          alert('Error: ' + (data.error || 'Failed to save settings'));
+        }
+      } catch (err) {
+        alert('Server communication error: ' + err);
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fa-solid fa-floppy-disk"></i> Save Configuration';
+      }
+    });
+  });
+</script>
+{% endblock %}

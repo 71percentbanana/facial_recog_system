@@ -1,0 +1,292 @@
+{% extends "admin_layout.html" %}
+
+{% block title %}Member Directory{% endblock %}
+{% block nav_users %}active{% endblock %}
+
+{% block content %}
+<div>
+  <!-- Header -->
+  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; flex-wrap: wrap; gap: 1rem;">
+    <div>
+      <h2 style="font-size: 1.8rem; margin: 0;">Member Directory</h2>
+      <p style="color: var(--text-muted); font-size: 0.88rem; margin-top: 0.25rem;">
+        View, search, edit, or remove registered biometric profiles.
+      </p>
+    </div>
+    <div style="display: flex; gap: 0.75rem;">
+      <a href="/register" class="btn-primary-custom" style="font-size: 0.85rem; padding: 0.5rem 1rem;">
+        <i class="fa-solid fa-user-plus"></i> Enroll New Face
+      </a>
+    </div>
+  </div>
+
+  <!-- Filters & Search Toolbar -->
+  <div class="glass-card" style="padding: 1rem 1.25rem; margin-bottom: 1.5rem; display: flex; gap: 1rem; flex-wrap: wrap; align-items: center; justify-content: space-between;">
+    <div style="display: flex; gap: 1rem; flex: 1; max-width: 600px;">
+      <!-- Search Input -->
+      <div style="position: relative; flex: 1;">
+        <i class="fa-solid fa-magnifying-glass" style="position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--text-dim); font-size: 0.85rem;"></i>
+        <input type="text" id="searchInput" class="form-control-custom" placeholder="Search by name, ID, or email..." style="padding-left: 2.2rem;">
+      </div>
+      <!-- Department Filter -->
+      <div style="width: 180px;">
+        <select id="deptFilter" class="form-control-custom">
+          <option value="All">All Departments</option>
+          <option value="Engineering">Engineering</option>
+          <option value="Product & Design">Product & Design</option>
+          <option value="Operations">Operations</option>
+          <option value="Human Resources">Human Resources</option>
+          <option value="Marketing">Marketing</option>
+          <option value="Student">Student</option>
+          <option value="General">General</option>
+        </select>
+      </div>
+    </div>
+
+    <div style="font-size: 0.82rem; color: var(--text-dim);" id="userCountSummary">
+      Showing 0 members
+    </div>
+  </div>
+
+  <!-- Users Table -->
+  <div class="glass-card" style="overflow: hidden;">
+    <div style="overflow-x: auto;">
+      <table class="custom-table">
+        <thead>
+          <tr>
+            <th>Member</th>
+            <th>Contact</th>
+            <th>Department</th>
+            <th>Role</th>
+            <th>Biometric Status</th>
+            <th style="text-align: right;">Actions</th>
+          </tr>
+        </thead>
+        <tbody id="usersTableBody">
+          <tr>
+            <td colspan="6" style="text-align: center; padding: 2.5rem; color: var(--text-dim);">
+              <i class="fa-solid fa-spinner fa-spin"></i> Loading member records...
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+
+<!-- Edit Member Modal -->
+<div class="modal-custom-backdrop" id="editUserModal">
+  <div class="modal-custom-dialog">
+    <div class="card-header-custom">
+      <h4 style="margin: 0;"><i class="fa-solid fa-user-pen" style="color: var(--primary);"></i> Edit Member Profile</h4>
+      <button id="btnCloseEditModal" style="background: none; border: none; color: var(--text-muted); cursor: pointer; font-size: 1.2rem;">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+    </div>
+    <div class="card-body-custom">
+      <form id="editUserForm">
+        <input type="hidden" id="editUserId">
+        <div style="margin-bottom: 1rem;">
+          <label class="form-label-custom">Full Name</label>
+          <input type="text" id="editName" class="form-control-custom" required>
+        </div>
+        <div style="margin-bottom: 1rem;">
+          <label class="form-label-custom">Member / Roll ID</label>
+          <input type="text" id="editUserCode" class="form-control-custom" required>
+        </div>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1rem;">
+          <div>
+            <label class="form-label-custom">Department</label>
+            <input type="text" id="editDepartment" class="form-control-custom" required>
+          </div>
+          <div>
+            <label class="form-label-custom">Role</label>
+            <input type="text" id="editRole" class="form-control-custom" required>
+          </div>
+        </div>
+        <div style="margin-bottom: 1.5rem;">
+          <label class="form-label-custom">Email</label>
+          <input type="email" id="editEmail" class="form-control-custom">
+        </div>
+        <div style="display: flex; justify-content: flex-end; gap: 0.75rem;">
+          <button type="button" id="btnCancelEdit" class="btn-secondary-custom">Cancel</button>
+          <button type="submit" class="btn-primary-custom">Save Changes</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  let allUsers = [];
+
+  document.addEventListener('DOMContentLoaded', () => {
+    loadUsers();
+
+    const searchInput = document.getElementById('searchInput');
+    const deptFilter = document.getElementById('deptFilter');
+
+    let debounceTimer;
+    searchInput.addEventListener('input', () => {
+      clearTimeout(debounceTimer);
+      debounceTimer = setTimeout(loadUsers, 250);
+    });
+
+    deptFilter.addEventListener('change', loadUsers);
+  });
+
+  async function loadUsers() {
+    const search = document.getElementById('searchInput').value.trim();
+    const dept = document.getElementById('deptFilter').value;
+
+    let url = '/api/users?';
+    if (search) url += `search=${encodeURIComponent(search)}&`;
+    if (dept && dept !== 'All') url += `department=${encodeURIComponent(dept)}&`;
+
+    try {
+      const res = await fetch(url);
+      const data = await res.json();
+      if (data.status === 'ok') {
+        allUsers = data.users;
+        renderUsers(data.users);
+      }
+    } catch (err) {
+      console.error('Failed to load users:', err);
+    }
+  }
+
+  function renderUsers(users) {
+    const tbody = document.getElementById('usersTableBody');
+    const summary = document.getElementById('userCountSummary');
+    summary.textContent = `Showing ${users.length} enrolled member${users.length === 1 ? '' : 's'}`;
+
+    if (users.length === 0) {
+      tbody.innerHTML = `
+        <tr>
+          <td colspan="6" style="text-align: center; padding: 3rem; color: var(--text-dim);">
+            <i class="fa-solid fa-user-slash" style="font-size: 2rem; margin-bottom: 0.5rem; opacity: 0.4;"></i>
+            <p>No members match your criteria.</p>
+          </td>
+        </tr>`;
+      return;
+    }
+
+    let rows = '';
+    users.forEach(u => {
+      const avatarHtml = u.avatar 
+        ? `<img src="${u.avatar}" style="width: 38px; height: 38px; border-radius: 10px; object-fit: cover;">`
+        : `<div style="width: 38px; height: 38px; border-radius: 10px; background: rgba(99,102,241,0.15); border: 1px solid rgba(99,102,241,0.3); display: flex; align-items: center; justify-content: center; color: var(--primary); font-weight: 700;">
+            ${u.name.charAt(0).toUpperCase()}
+           </div>`;
+
+      rows += `
+        <tr>
+          <td>
+            <div style="display: flex; align-items: center; gap: 0.85rem;">
+              ${avatarHtml}
+              <div>
+                <div style="font-weight: 600; color: #fff;">${u.name}</div>
+                <div style="font-size: 0.75rem; color: var(--text-dim);">${u.user_code}</div>
+              </div>
+            </div>
+          </td>
+          <td>
+            <div style="font-size: 0.85rem; color: var(--text-muted);">${u.email || '—'}</div>
+          </td>
+          <td>
+            <span style="font-size: 0.85rem; color: #cbd5e1;">${u.department || 'General'}</span>
+          </td>
+          <td>
+            <span style="font-size: 0.8rem; background: rgba(255,255,255,0.06); padding: 0.2rem 0.6rem; border-radius: var(--radius-sm); color: var(--text-muted);">${u.role || 'Member'}</span>
+          </td>
+          <td>
+            <span style="font-size: 0.78rem; color: #34d399; display: inline-flex; align-items: center; gap: 0.35rem;">
+              <i class="fa-solid fa-circle-check"></i> 128-d Vector
+            </span>
+          </td>
+          <td style="text-align: right;">
+            <div style="display: inline-flex; gap: 0.4rem;">
+              <button class="btn-secondary-custom" style="padding: 0.35rem 0.65rem; font-size: 0.78rem;" onclick="openEditModal(${u.id})">
+                <i class="fa-solid fa-pen"></i> Edit
+              </button>
+              <button class="btn-danger-custom" style="padding: 0.35rem 0.65rem;" onclick="deleteUser(${u.id}, '${u.name}')">
+                <i class="fa-solid fa-trash"></i>
+              </button>
+            </div>
+          </td>
+        </tr>`;
+    });
+    tbody.innerHTML = rows;
+  }
+
+  // Edit Modal Handling
+  const editModal = document.getElementById('editUserModal');
+  function openEditModal(userId) {
+    const user = allUsers.find(u => u.id === userId);
+    if (!user) return;
+
+    document.getElementById('editUserId').value = user.id;
+    document.getElementById('editName').value = user.name;
+    document.getElementById('editUserCode').value = user.user_code;
+    document.getElementById('editDepartment').value = user.department;
+    document.getElementById('editRole').value = user.role;
+    document.getElementById('editEmail').value = user.email || '';
+
+    editModal.classList.add('show');
+  }
+
+  document.getElementById('btnCloseEditModal').addEventListener('click', () => editModal.classList.remove('show'));
+  document.getElementById('btnCancelEdit').addEventListener('click', () => editModal.classList.remove('show'));
+
+  document.getElementById('editUserForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const id = document.getElementById('editUserId').value;
+    const payload = {
+      name: document.getElementById('editName').value.trim(),
+      user_code: document.getElementById('editUserCode').value.trim(),
+      department: document.getElementById('editDepartment').value.trim(),
+      role: document.getElementById('editRole').value.trim(),
+      email: document.getElementById('editEmail').value.trim()
+    };
+
+    try {
+      const res = await fetch(`/api/users/${id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if (data.status === 'ok') {
+        editModal.classList.remove('show');
+        loadUsers();
+      } else {
+        alert(data.error || 'Update failed');
+      }
+    } catch (err) {
+      alert('Error: ' + err);
+    }
+  });
+
+  // Delete User
+  async function deleteUser(id, name) {
+    if (!confirm(`Are you sure you want to delete ${name}?\nTheir biometric face profile and all attendance history will be permanently deleted.`)) {
+      return;
+    }
+
+    try {
+      const res = await fetch(`/api/users/${id}`, { method: 'DELETE' });
+      const data = await res.json();
+      if (data.status === 'ok') {
+        loadUsers();
+      } else {
+        alert(data.error || 'Failed to delete user');
+      }
+    } catch (err) {
+      alert('Error: ' + err);
+    }
+  }
+</script>
+{% endblock %}

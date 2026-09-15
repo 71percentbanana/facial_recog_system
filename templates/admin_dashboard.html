@@ -1,0 +1,234 @@
+{% extends "admin_layout.html" %}
+
+{% block title %}Dashboard Overview{% endblock %}
+{% block nav_dash %}active{% endblock %}
+
+{% block content %}
+<div>
+  <!-- Page Header -->
+  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; flex-wrap: wrap; gap: 1rem;">
+    <div>
+      <h2 style="font-size: 1.8rem; margin: 0;">Analytics & Overview</h2>
+      <p style="color: var(--text-muted); font-size: 0.88rem; margin-top: 0.25rem;">
+        Real-time biometric attendance metrics, activity distributions, and logs.
+      </p>
+    </div>
+    <div style="display: flex; gap: 0.75rem;">
+      <a href="/admin/logs" class="btn-secondary-custom" style="font-size: 0.85rem; padding: 0.5rem 1rem;">
+        <i class="fa-solid fa-file-csv"></i> Export Attendance
+      </a>
+      <a href="/register" class="btn-primary-custom" style="font-size: 0.85rem; padding: 0.5rem 1rem;">
+        <i class="fa-solid fa-user-plus"></i> Add Member
+      </a>
+    </div>
+  </div>
+
+  <!-- KPI Metric Cards -->
+  <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 1.25rem; margin-bottom: 2rem;">
+    
+    <div class="stat-card" style="--accent-glow: rgba(99, 102, 241, 0.4);">
+      <div class="stat-label"><i class="fa-solid fa-users" style="color: var(--primary);"></i> Total Enrolled</div>
+      <div class="stat-value" id="kpiTotalUsers">—</div>
+      <div class="stat-sub">Active members in system</div>
+    </div>
+
+    <div class="stat-card" style="--accent-glow: rgba(16, 185, 129, 0.4);">
+      <div class="stat-label"><i class="fa-solid fa-circle-check" style="color: var(--emerald);"></i> Present Today</div>
+      <div class="stat-value" id="kpiPresent" style="color: #34d399;">—</div>
+      <div class="stat-sub" id="kpiRate">0% turnout rate</div>
+    </div>
+
+    <div class="stat-card" style="--accent-glow: rgba(59, 130, 246, 0.4);">
+      <div class="stat-label"><i class="fa-solid fa-clock-rotate-left" style="color: #60a5fa;"></i> On-Time Arrivals</div>
+      <div class="stat-value" id="kpiOnTime" style="color: #60a5fa;">—</div>
+      <div class="stat-sub">Checked in before cutoff</div>
+    </div>
+
+    <div class="stat-card" style="--accent-glow: rgba(245, 158, 11, 0.4);">
+      <div class="stat-label"><i class="fa-solid fa-triangle-exclamation" style="color: var(--amber);"></i> Late Arrivals</div>
+      <div class="stat-value" id="kpiLate" style="color: #fbbf24;">—</div>
+      <div class="stat-sub">After scheduled threshold</div>
+    </div>
+
+  </div>
+
+  <!-- Charts Grid -->
+  <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 1.5rem; margin-bottom: 2rem;">
+    
+    <!-- 7-Day Trend Chart -->
+    <div class="glass-card card-body-custom">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem;">
+        <h4 style="font-size: 1.1rem; margin: 0;"><i class="fa-solid fa-chart-line" style="color: var(--cyan);"></i> 7-Day Attendance Trend</h4>
+        <span style="font-size: 0.78rem; color: var(--text-dim);">Daily Unique Attendees</span>
+      </div>
+      <div style="height: 240px; position: relative;">
+        <canvas id="trendsChart"></canvas>
+      </div>
+    </div>
+
+    <!-- Department Distribution Doughnut -->
+    <div class="glass-card card-body-custom">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem;">
+        <h4 style="font-size: 1.1rem; margin: 0;"><i class="fa-solid fa-chart-pie" style="color: var(--primary);"></i> Departments</h4>
+        <span style="font-size: 0.78rem; color: var(--text-dim);">Enrolled Ratio</span>
+      </div>
+      <div style="height: 240px; position: relative;">
+        <canvas id="deptChart"></canvas>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Recent Punches Table -->
+  <div class="glass-card">
+    <div class="card-header-custom">
+      <h4 style="font-size: 1.1rem; margin: 0;"><i class="fa-solid fa-bolt" style="color: var(--amber);"></i> Recent Verifications Today</h4>
+      <a href="/admin/logs" style="color: var(--cyan); font-size: 0.82rem; text-decoration: none; font-weight: 600;">
+        View All Records <i class="fa-solid fa-arrow-right"></i>
+      </a>
+    </div>
+    <div style="overflow-x: auto;">
+      <table class="custom-table">
+        <thead>
+          <tr>
+            <th>Member</th>
+            <th>Department</th>
+            <th>Time</th>
+            <th>Confidence</th>
+            <th>Status</th>
+            <th>Verification</th>
+          </tr>
+        </thead>
+        <tbody id="recentLogsTbody">
+          <tr>
+            <td colspan="6" style="text-align: center; padding: 2rem; color: var(--text-dim);">
+              <i class="fa-solid fa-spinner fa-spin"></i> Loading recent activity...
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  document.addEventListener('DOMContentLoaded', async () => {
+    try {
+      const res = await fetch('/api/stats');
+      const data = await res.json();
+      if (data.status === 'ok') {
+        document.getElementById('kpiTotalUsers').textContent = data.total_users;
+        document.getElementById('kpiPresent').textContent = data.present_today;
+        document.getElementById('kpiRate').textContent = `${data.attendance_rate}% turnout today`;
+        document.getElementById('kpiOnTime').textContent = data.ontime_today;
+        document.getElementById('kpiLate').textContent = data.late_today;
+
+        // Render Recent Table
+        const tbody = document.getElementById('recentLogsTbody');
+        if (data.recent_logs.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="6" style="text-align: center; padding: 2rem; color: var(--text-dim);">No verifications recorded today yet.</td></tr>`;
+        } else {
+          let rows = '';
+          data.recent_logs.forEach(log => {
+            const statusClass = log.status === 'LATE' ? 'badge-late' : 'badge-ontime';
+            const statusText = log.status === 'LATE' ? 'Late' : 'On-Time';
+            const avatarImg = log.snapshot 
+              ? `<img src="${log.snapshot}" style="width: 32px; height: 32px; border-radius: 8px; object-fit: cover;">` 
+              : `<div style="width: 32px; height: 32px; border-radius: 8px; background: rgba(255,255,255,0.08); display: flex; align-items: center; justify-content: center;"><i class="fa-solid fa-user" style="font-size: 0.8rem;"></i></div>`;
+
+            rows += `
+              <tr>
+                <td>
+                  <div style="display: flex; align-items: center; gap: 0.75rem;">
+                    ${avatarImg}
+                    <div>
+                      <div style="font-weight: 600; color: #fff;">${log.name}</div>
+                      <div style="font-size: 0.75rem; color: var(--text-dim);">${log.user_code || 'ID: --'}</div>
+                    </div>
+                  </div>
+                </td>
+                <td>${log.department || 'General'}</td>
+                <td>${log.time_str}</td>
+                <td>${log.confidence ? Math.round(log.confidence * 100) + '%' : 'Manual'}</td>
+                <td><span class="badge-status ${statusClass}">${statusText}</span></td>
+                <td><span style="font-size: 0.75rem; color: #34d399;"><i class="fa-solid fa-shield-check"></i> Biometric</span></td>
+              </tr>
+            `;
+          });
+          tbody.innerHTML = rows;
+        }
+
+        // Initialize 7-Day Trend Chart
+        const trendLabels = data.trends.map(t => {
+          const d = new Date(t.date);
+          return d.toLocaleDateString([], { weekday: 'short', month: 'numeric', day: 'numeric' });
+        });
+        const trendValues = data.trends.map(t => t.count);
+
+        const ctxTrend = document.getElementById('trendsChart').getContext('2d');
+        const gradientTrend = ctxTrend.createLinearGradient(0, 0, 0, 240);
+        gradientTrend.addColorStop(0, 'rgba(6, 182, 212, 0.45)');
+        gradientTrend.addColorStop(1, 'rgba(6, 182, 212, 0.0)');
+
+        new Chart(ctxTrend, {
+          type: 'line',
+          data: {
+            labels: trendLabels,
+            datasets: [{
+              label: 'Attendees',
+              data: trendValues,
+              borderColor: '#06b6d4',
+              backgroundColor: gradientTrend,
+              borderWidth: 2.5,
+              tension: 0.35,
+              fill: true,
+              pointBackgroundColor: '#06b6d4',
+              pointRadius: 4
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+              x: { grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { color: '#64748b' } },
+              y: { grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { color: '#64748b', stepSize: 1 } }
+            }
+          }
+        });
+
+        // Initialize Department Doughnut Chart
+        const deptLabels = Object.keys(data.departments);
+        const deptValues = Object.values(data.departments);
+        const ctxDept = document.getElementById('deptChart').getContext('2d');
+
+        new Chart(ctxDept, {
+          type: 'doughnut',
+          data: {
+            labels: deptLabels.length ? deptLabels : ['None'],
+            datasets: [{
+              data: deptValues.length ? deptValues : [1],
+              backgroundColor: ['#6366f1', '#06b6d4', '#10b981', '#f59e0b', '#ec4899', '#8b5cf6'],
+              borderWidth: 0
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: { position: 'bottom', labels: { color: '#94a3b8', font: { size: 11 }, boxWidth: 12 } }
+            },
+            cutout: '70%'
+          }
+        });
+
+      }
+    } catch (err) {
+      console.error('Failed to load dashboard stats:', err);
+    }
+  });
+</script>
+{% endblock %}

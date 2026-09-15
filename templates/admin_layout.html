@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{% block title %}Admin Console{% endblock %} — Nexus Biometrics</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <script src="/static/js/chart.min.js"></script>
+
+</head>
+<body style="min-height: 100vh; display: flex; flex-direction: column;">
+
+  <!-- Admin Top Navbar -->
+  <nav class="nexus-navbar">
+    <div style="max-width: 1440px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; width: 100%;">
+      <a href="/" class="brand">
+        <div class="brand-icon">
+          <i class="fa-solid fa-expand" style="color: #fff; font-size: 1.1rem;"></i>
+        </div>
+        <span>Nexus <span style="color: var(--cyan);">Admin</span></span>
+      </a>
+      <div class="nav-links">
+        <a href="/" class="nav-link-item"><i class="fa-solid fa-house"></i> Hub</a>
+        <a href="/attendance" class="nav-link-item"><i class="fa-solid fa-video"></i> Kiosk View</a>
+        <a href="/register" class="nav-link-item"><i class="fa-solid fa-user-plus"></i> Enroll Face</a>
+        <a href="/admin" class="nav-link-item active"><i class="fa-solid fa-shield-halved"></i> Console</a>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Admin Shell Grid -->
+  <div style="max-width: 1440px; margin: 0 auto; padding: 1.5rem; width: 100%; flex: 1; display: grid; grid-template-columns: 260px 1fr; gap: 2rem; align-items: start;">
+    
+    <!-- Admin Sidebar Navigation -->
+    <aside class="glass-card" style="padding: 1.25rem 0.75rem; position: sticky; top: 85px;">
+      <div style="padding: 0.5rem 0.75rem 1rem; border-bottom: 1px solid var(--border-subtle); margin-bottom: 0.75rem;">
+        <div style="font-size: 0.75rem; color: var(--text-dim); text-transform: uppercase; font-weight: 700; letter-spacing: 0.05em;">Management Console</div>
+        <div style="font-weight: 600; font-size: 0.95rem; color: #fff; margin-top: 2px;">Administrator Workspace</div>
+      </div>
+
+      <nav style="display: flex; flex-direction: column; gap: 0.35rem;">
+        <a href="/admin" class="nav-link-item {% block nav_dash %}{% endblock %}" style="padding: 0.65rem 0.9rem;">
+          <i class="fa-solid fa-chart-pie" style="width: 20px;"></i> Dashboard
+        </a>
+        <a href="/admin/users" class="nav-link-item {% block nav_users %}{% endblock %}" style="padding: 0.65rem 0.9rem;">
+          <i class="fa-solid fa-users" style="width: 20px;"></i> Member Directory
+        </a>
+        <a href="/admin/logs" class="nav-link-item {% block nav_logs %}{% endblock %}" style="padding: 0.65rem 0.9rem;">
+          <i class="fa-solid fa-table-list" style="width: 20px;"></i> Attendance Records
+        </a>
+        <a href="/admin/settings" class="nav-link-item {% block nav_settings %}{% endblock %}" style="padding: 0.65rem 0.9rem;">
+          <i class="fa-solid fa-sliders" style="width: 20px;"></i> System Settings
+        </a>
+      </nav>
+
+      <div style="margin-top: 2rem; padding: 1rem 0.75rem 0.5rem; border-top: 1px solid var(--border-subtle);">
+        <div style="font-size: 0.78rem; color: var(--text-dim); margin-bottom: 0.5rem;">QUICK ACTIONS</div>
+        <a href="/attendance" class="btn-primary-custom" style="width: 100%; justify-content: center; font-size: 0.82rem; padding: 0.5rem; margin-bottom: 0.5rem;">
+          <i class="fa-solid fa-video"></i> Launch Kiosk
+        </a>
+        <a href="/register" class="btn-secondary-custom" style="width: 100%; justify-content: center; font-size: 0.82rem; padding: 0.5rem;">
+          <i class="fa-solid fa-user-plus"></i> Enroll New Face
+        </a>
+      </div>
+    </aside>
+
+    <!-- Admin Dynamic Page Content -->
+    <main style="min-width: 0;">
+      {% block content %}{% endblock %}
+    </main>
+
+  </div>
+
+  <footer style="border-top: 1px solid var(--border-subtle); padding: 1.5rem; text-align: center; color: var(--text-dim); font-size: 0.85rem; margin-top: auto;">
+    Nexus Biometrics Administration System &bull; Secure Local Database
+  </footer>
+
+  {% block scripts %}{% endblock %}
+</body>
+</html>

@@ -1,31 +1,212 @@
 <!doctype html>
-<html>
+<html lang="en">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>Facial Recognition Attendance</title>
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Nexus Biometric & Attendance System</title>
   <link rel="stylesheet" href="/static/css/style.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 </head>
-<body class="bg-dark text-light">
-<nav class="navbar navbar-dark bg-primary">
-  <div class="container-fluid">
-    <a class="navbar-brand" href="/">Facial Recognition Attendance</a>
-  </div>
-</nav>
-<div class="container d-flex align-items-center justify-content-center" style="min-height:70vh;">
-  <div class="card p-4" style="max-width:560px; width:100%; background:transparent; border:none;">
-    <div class="card-body text-center">
-      <h2 class="mb-4">Facial Recognition Attendance</h2>
-      <p class="text-muted mb-4">A minimal demo — add a face, then mark attendance.</p>
-      <div class="d-grid gap-3 d-md-block">
-        <a class="btn btn-lg btn-primary me-3" href="/register">Add Face</a>
-        <a class="btn btn-lg btn-outline-light" href="/attendance">Attendance</a>
+<body>
+
+  <!-- Top Navbar -->
+  <nav class="nexus-navbar">
+    <div style="max-width: 1280px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; width: 100%;">
+      <a href="/" class="brand">
+        <div class="brand-icon">
+          <i class="fa-solid fa-expand" style="color: #fff; font-size: 1.1rem;"></i>
+        </div>
+        <span>Nexus <span style="color: var(--cyan);">Biometrics</span></span>
+      </a>
+      <div class="nav-links">
+        <a href="/" class="nav-link-item active"><i class="fa-solid fa-house"></i> Hub</a>
+        <a href="/attendance" class="nav-link-item"><i class="fa-solid fa-video"></i> Attendance Kiosk</a>
+        <a href="/register" class="nav-link-item"><i class="fa-solid fa-user-plus"></i> Register Face</a>
+        <a href="/admin" class="nav-link-item"><i class="fa-solid fa-shield-halved"></i> Admin Console</a>
       </div>
     </div>
-  </div>
-</div>
-<footer class="text-center py-3 text-muted">Built with Flask, face-api.js, and browser-based models</footer>
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+  </nav>
+
+  <!-- Main Content -->
+  <main style="max-width: 1200px; margin: 0 auto; padding: 2.5rem 1.5rem;">
+
+    <!-- Hero Banner -->
+    <div style="text-align: center; margin-bottom: 3.5rem; padding: 3rem 1.5rem; border-radius: var(--radius-lg); background: radial-gradient(circle at 50% 30%, rgba(99, 102, 241, 0.15) 0%, rgba(15, 23, 42, 0.4) 100%); border: 1px solid var(--border-subtle);">
+      <div style="display: inline-flex; align-items: center; gap: 0.5rem; background: rgba(99, 102, 241, 0.15); border: 1px solid rgba(99, 102, 241, 0.3); padding: 0.35rem 1rem; border-radius: var(--radius-full); font-size: 0.85rem; color: #a5b4fc; margin-bottom: 1.5rem;">
+        <span class="hud-pulse-dot"></span> AI-Powered Biometric Recognition Active
+      </div>
+      <h1 style="font-size: 3rem; margin-bottom: 1rem; background: linear-gradient(135deg, #fff 40%, var(--cyan) 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">
+        Intelligent Facial Attendance System
+      </h1>
+      <p style="color: var(--text-muted); font-size: 1.15rem; max-width: 650px; margin: 0 auto 2rem; line-height: 1.6;">
+        Real-time facial detection, high-accuracy 128-dimensional embedding verification, multi-shot enrollment, and comprehensive management analytics.
+      </p>
+      <div style="display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap;">
+        <a href="/attendance" class="btn-primary-custom" style="padding: 0.85rem 1.75rem; font-size: 1rem;">
+          <i class="fa-solid fa-camera"></i> Launch Attendance Kiosk
+        </a>
+        <a href="/register" class="btn-secondary-custom" style="padding: 0.85rem 1.5rem; font-size: 1rem;">
+          <i class="fa-solid fa-id-card"></i> Enroll New Member
+        </a>
+        <a href="/admin" class="btn-secondary-custom" style="padding: 0.85rem 1.5rem; font-size: 1rem;">
+          <i class="fa-solid fa-chart-line"></i> Admin Dashboard
+        </a>
+      </div>
+    </div>
+
+    <!-- Live Stats Bar -->
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1.5rem; margin-bottom: 3.5rem;">
+      <div class="stat-card" style="--accent-glow: rgba(99, 102, 241, 0.35);">
+        <div class="stat-label"><i class="fa-solid fa-users" style="color: var(--primary);"></i> Enrolled Members</div>
+        <div class="stat-value" id="statTotalUsers">—</div>
+        <div class="stat-sub">Active facial profiles in database</div>
+      </div>
+
+      <div class="stat-card" style="--accent-glow: rgba(16, 185, 129, 0.35);">
+        <div class="stat-label"><i class="fa-solid fa-circle-check" style="color: var(--emerald);"></i> Present Today</div>
+        <div class="stat-value" id="statPresentToday" style="color: #34d399;">—</div>
+        <div class="stat-sub" id="statAttendanceRate">0% Attendance rate today</div>
+      </div>
+
+      <div class="stat-card" style="--accent-glow: rgba(245, 158, 11, 0.35);">
+        <div class="stat-label"><i class="fa-solid fa-clock" style="color: var(--amber);"></i> On-Time / Late</div>
+        <div class="stat-value" id="statPunctuality">—</div>
+        <div class="stat-sub">Based on schedule threshold</div>
+      </div>
+
+      <div class="stat-card" style="--accent-glow: rgba(6, 182, 212, 0.35);">
+        <div class="stat-label"><i class="fa-solid fa-server" style="color: var(--cyan);"></i> System Health</div>
+        <div class="stat-value" style="color: var(--cyan); font-size: 1.8rem; padding-top: 0.3rem;">Operational</div>
+        <div class="stat-sub">Webcam API & SQLite Engine ready</div>
+      </div>
+    </div>
+
+    <!-- Navigation Portals Grid -->
+    <h3 style="margin-bottom: 1.5rem; display: flex; align-items: center; gap: 0.6rem;">
+      <i class="fa-solid fa-layer-group" style="color: var(--primary);"></i> System Portals & Features
+    </h3>
+
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 1.5rem; margin-bottom: 3.5rem;">
+      
+      <!-- Card 1 -->
+      <a href="/attendance" style="text-decoration: none; color: inherit;">
+        <div class="glass-card interactive card-body-custom" style="height: 100%;">
+          <div style="width: 46px; height: 46px; border-radius: 12px; background: rgba(6, 182, 212, 0.15); border: 1px solid rgba(6, 182, 212, 0.3); display: flex; align-items: center; justify-content: center; margin-bottom: 1.25rem;">
+            <i class="fa-solid fa-expand" style="color: var(--cyan); font-size: 1.3rem;"></i>
+          </div>
+          <h4 style="font-size: 1.25rem; margin-bottom: 0.5rem;">Live Attendance Kiosk</h4>
+          <p style="color: var(--text-muted); font-size: 0.9rem; line-height: 1.5; margin-bottom: 1rem;">
+            Full-screen automated biometric scanner. Detects faces instantaneously, draws cyber HUD reticles, announces check-in status, and logs attendance without touch.
+          </p>
+          <div style="color: var(--cyan); font-weight: 600; font-size: 0.85rem; display: flex; align-items: center; gap: 0.4rem;">
+            Open Kiosk View <i class="fa-solid fa-arrow-right"></i>
+          </div>
+        </div>
+      </a>
+
+      <!-- Card 2 -->
+      <a href="/register" style="text-decoration: none; color: inherit;">
+        <div class="glass-card interactive card-body-custom" style="height: 100%;">
+          <div style="width: 46px; height: 46px; border-radius: 12px; background: rgba(99, 102, 241, 0.15); border: 1px solid rgba(99, 102, 241, 0.3); display: flex; align-items: center; justify-content: center; margin-bottom: 1.25rem;">
+            <i class="fa-solid fa-user-plus" style="color: var(--primary); font-size: 1.3rem;"></i>
+          </div>
+          <h4 style="font-size: 1.25rem; margin-bottom: 0.5rem;">Face Registration Studio</h4>
+          <p style="color: var(--text-muted); font-size: 0.9rem; line-height: 1.5; margin-bottom: 1rem;">
+            Enroll employees or students via live webcam multi-frame capture or high-res photo upload. Computes averaged 128-dimensional biometric embeddings.
+          </p>
+          <div style="color: #a5b4fc; font-weight: 600; font-size: 0.85rem; display: flex; align-items: center; gap: 0.4rem;">
+            Enroll Face <i class="fa-solid fa-arrow-right"></i>
+          </div>
+        </div>
+      </a>
+
+      <!-- Card 3 -->
+      <a href="/admin" style="text-decoration: none; color: inherit;">
+        <div class="glass-card interactive card-body-custom" style="height: 100%;">
+          <div style="width: 46px; height: 46px; border-radius: 12px; background: rgba(16, 185, 129, 0.15); border: 1px solid rgba(16, 185, 129, 0.3); display: flex; align-items: center; justify-content: center; margin-bottom: 1.25rem;">
+            <i class="fa-solid fa-chart-pie" style="color: var(--emerald); font-size: 1.3rem;"></i>
+          </div>
+          <h4 style="font-size: 1.25rem; margin-bottom: 0.5rem;">Analytics & Overview</h4>
+          <p style="color: var(--text-muted); font-size: 0.9rem; line-height: 1.5; margin-bottom: 1rem;">
+            Interactive charts displaying 7-day attendance trends, department distribution, hourly traffic heatmaps, and punctuality rate KPIs.
+          </p>
+          <div style="color: #6ee7b7; font-weight: 600; font-size: 0.85rem; display: flex; align-items: center; gap: 0.4rem;">
+            View Analytics <i class="fa-solid fa-arrow-right"></i>
+          </div>
+        </div>
+      </a>
+
+      <!-- Card 4 -->
+      <a href="/admin/users" style="text-decoration: none; color: inherit;">
+        <div class="glass-card interactive card-body-custom" style="height: 100%;">
+          <div style="width: 46px; height: 46px; border-radius: 12px; background: rgba(245, 158, 11, 0.15); border: 1px solid rgba(245, 158, 11, 0.3); display: flex; align-items: center; justify-content: center; margin-bottom: 1.25rem;">
+            <i class="fa-solid fa-address-book" style="color: var(--amber); font-size: 1.3rem;"></i>
+          </div>
+          <h4 style="font-size: 1.25rem; margin-bottom: 0.5rem;">Member Directory</h4>
+          <p style="color: var(--text-muted); font-size: 0.9rem; line-height: 1.5; margin-bottom: 1rem;">
+            Comprehensive member list with profile photos, roll numbers, department tags, face descriptors, and instant edit or delete controls.
+          </p>
+          <div style="color: #fde68a; font-weight: 600; font-size: 0.85rem; display: flex; align-items: center; gap: 0.4rem;">
+            Manage Directory <i class="fa-solid fa-arrow-right"></i>
+          </div>
+        </div>
+      </a>
+
+      <!-- Card 5 -->
+      <a href="/admin/logs" style="text-decoration: none; color: inherit;">
+        <div class="glass-card interactive card-body-custom" style="height: 100%;">
+          <div style="width: 46px; height: 46px; border-radius: 12px; background: rgba(99, 102, 241, 0.15); border: 1px solid rgba(99, 102, 241, 0.3); display: flex; align-items: center; justify-content: center; margin-bottom: 1.25rem;">
+            <i class="fa-solid fa-table-list" style="color: var(--primary); font-size: 1.3rem;"></i>
+          </div>
+          <h4 style="font-size: 1.25rem; margin-bottom: 0.5rem;">Audit & Attendance Records</h4>
+          <p style="color: var(--text-muted); font-size: 0.9rem; line-height: 1.5; margin-bottom: 1rem;">
+            Searchable punch logs filtered by date, department, or punctuality status. Includes snapshot verification and one-click CSV export.
+          </p>
+          <div style="color: #a5b4fc; font-weight: 600; font-size: 0.85rem; display: flex; align-items: center; gap: 0.4rem;">
+            View Records <i class="fa-solid fa-arrow-right"></i>
+          </div>
+        </div>
+      </a>
+
+      <!-- Card 6 -->
+      <a href="/admin/settings" style="text-decoration: none; color: inherit;">
+        <div class="glass-card interactive card-body-custom" style="height: 100%;">
+          <div style="width: 46px; height: 46px; border-radius: 12px; background: rgba(244, 63, 94, 0.15); border: 1px solid rgba(244, 63, 94, 0.3); display: flex; align-items: center; justify-content: center; margin-bottom: 1.25rem;">
+            <i class="fa-solid fa-sliders" style="color: var(--rose); font-size: 1.3rem;"></i>
+          </div>
+          <h4 style="font-size: 1.25rem; margin-bottom: 0.5rem;">System Configuration</h4>
+          <p style="color: var(--text-muted); font-size: 0.9rem; line-height: 1.5; margin-bottom: 1rem;">
+            Fine-tune facial recognition tolerance thresholds, duplicate punch cooldown window, workday schedules, and audio feedback.
+          </p>
+          <div style="color: #fda4af; font-weight: 600; font-size: 0.85rem; display: flex; align-items: center; gap: 0.4rem;">
+            Configure System <i class="fa-solid fa-arrow-right"></i>
+          </div>
+        </div>
+      </a>
+
+    </div>
+
+  </main>
+
+  <footer style="border-top: 1px solid var(--border-subtle); padding: 2rem 1.5rem; text-align: center; color: var(--text-dim); font-size: 0.85rem;">
+    Nexus Biometrics Attendance System &bull; Powered by face-api.js, Flask, and dlib Deep Metric ResNet
+  </footer>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', async () => {
+      try {
+        const res = await fetch('/api/stats');
+        const data = await res.json();
+        if (data.status === 'ok') {
+          document.getElementById('statTotalUsers').textContent = data.total_users;
+          document.getElementById('statPresentToday').textContent = data.present_today;
+          document.getElementById('statAttendanceRate').textContent = `${data.attendance_rate}% of enrolled members present`;
+          document.getElementById('statPunctuality').textContent = `${data.ontime_today} / ${data.late_today}`;
+        }
+      } catch (e) {
+        console.warn('Could not fetch stats', e);
+      }
+    });
+  </script>
 </body>
 </html>
